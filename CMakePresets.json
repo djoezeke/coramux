@@ -1,0 +1,23 @@
+{
+    "$schema": "https://cmake.org/cmake/help/latest/manual/cmake-presets.7.json",
+    "version": 8,
+    "configurePresets": [
+        {
+            "name": "default",
+            "displayName": "Default",
+            "description": "Configure coramux with Ninja and MinGW g++.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build",
+            "cacheVariables": {
+                "CMAKE_CXX_COMPILER": "C:/Users/ZEKE/mingw64/bin/g++.exe",
+                "CMAKE_MAKE_PROGRAM": "C:/Users/ZEKE/mingw64/bin/ninja.exe"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "default",
+            "configurePreset": "default"
+        }
+    ]
+}
