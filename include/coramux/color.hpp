@@ -2,7 +2,6 @@
 #define CORAMUX_COLOR_HPP
 
 #include <cstdint>
-#include <initializer_list>
 #include <ostream>
 #include <string>
 
@@ -18,142 +17,53 @@ namespace coramux
     class Color
     {
     public:
-        enum class Kind : std::uint8_t
+        enum Palette : std::uint8_t
         {
-            Sgr,
-            Foreground256,
-            Background256,
-            ForegroundRgb,
-            BackgroundRgb
+            Default,
+            Indexed,
+            TrueColor,
         };
 
-        constexpr Color() = default;
+        constexpr Color() noexcept = default;
+        constexpr Color(Palette kind,
+                        std::uint8_t red,
+                        std::uint8_t green,
+                        std::uint8_t blue,
+                        std::uint8_t alpha = 255,
+                        std::uint8_t index = 0) noexcept;
 
-        static constexpr Color sgr(int code) noexcept
-        {
-            Color color;
-            color.kind_ = Kind::Sgr;
-            color.code_ = code;
-            return color;
-        }
+        [[nodiscard]] constexpr Palette palette() const noexcept;
+        [[nodiscard]] constexpr std::uint8_t red() const noexcept;
+        [[nodiscard]] constexpr std::uint8_t green() const noexcept;
+        [[nodiscard]] constexpr std::uint8_t blue() const noexcept;
+        [[nodiscard]] constexpr std::uint8_t alpha() const noexcept;
+        [[nodiscard]] constexpr std::uint8_t index() const noexcept;
 
-        static constexpr Color indexed(std::uint8_t index) noexcept
-        {
-            Color color;
-            color.kind_ = Kind::Foreground256;
-            color.code_ = index;
-            return color;
-        }
+        [[nodiscard]] std::string toAnsiForeground() const;
+        [[nodiscard]] std::string toAnsiBackground() const;
 
-        static constexpr Color background_indexed(std::uint8_t index) noexcept
-        {
-            Color color;
-            color.kind_ = Kind::Background256;
-            color.code_ = index;
-            return color;
-        }
-
-        static constexpr Color rgb(std::uint8_t red, std::uint8_t green, std::uint8_t blue) noexcept
-        {
-            Color color;
-            color.kind_ = Kind::ForegroundRgb;
-            color.red_ = red;
-            color.green_ = green;
-            color.blue_ = blue;
-            return color;
-        }
-
-        static constexpr Color background_rgb(std::uint8_t red, std::uint8_t green, std::uint8_t blue) noexcept
-        {
-            Color color;
-            color.kind_ = Kind::BackgroundRgb;
-            color.red_ = red;
-            color.green_ = green;
-            color.blue_ = blue;
-            return color;
-        }
-
-        [[nodiscard]] constexpr Kind kind() const noexcept
-        {
-            return kind_;
-        }
-
-        [[nodiscard]] constexpr int code() const noexcept
-        {
-            return code_;
-        }
-
-        [[nodiscard]] constexpr std::uint8_t red() const noexcept
-        {
-            return red_;
-        }
-
-        [[nodiscard]] constexpr std::uint8_t green() const noexcept
-        {
-            return green_;
-        }
-
-        [[nodiscard]] constexpr std::uint8_t blue() const noexcept
-        {
-            return blue_;
-        }
-
-        [[nodiscard]] std::string to_ansi_parameters() const;
-
-        constexpr bool operator==(const Color &) const = default;
-
-        static const Color Reset;
-        static const Color Bold;
-        static const Color Dim;
-        static const Color Italic;
-        static const Color Underline;
-        static const Color Blink;
-        static const Color Reverse;
-        static const Color Hidden;
-        static const Color Strike;
-
-        static const Color Black;
-        static const Color Red;
-        static const Color Green;
-        static const Color Yellow;
-        static const Color Blue;
-        static const Color Magenta;
-        static const Color Cyan;
-        static const Color White;
-        static const Color Default;
-
-        static const Color BgBlack;
-        static const Color BgRed;
-        static const Color BgGreen;
-        static const Color BgYellow;
-        static const Color BgBlue;
-        static const Color BgMagenta;
-        static const Color BgCyan;
-        static const Color BgWhite;
-        static const Color BgDefault;
+        friend constexpr bool operator==(const Color &lhs, const Color &rhs) noexcept;
+        friend constexpr bool operator!=(const Color &lhs, const Color &rhs) noexcept;
 
     private:
-        Kind kind_ = Kind::Sgr;
-        int code_ = 0;
+        Palette palette_ = Palette::Default;
+
         std::uint8_t red_ = 0;
-        std::uint8_t green_ = 0;
         std::uint8_t blue_ = 0;
+        std::uint8_t green_ = 0;
+        std::uint8_t alpha_ = 0;
+        std::uint8_t index_ = 0;
     };
 
-    /**
-     * @brief Builds an ANSI escape sequence from a list of color/style codes.
-     */
-    [[nodiscard]] std::string ansi_sequence(std::initializer_list<Color> codes);
+    Color RGB(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha = 255);
+    Color RGBA(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha);
+    Color Index(uint8_t index);
 
-    /**
-     * @brief Returns the ANSI reset sequence.
-     */
-    [[nodiscard]] inline std::string ansi_reset()
-    {
-        return "\x1b[0m";
-    }
+    Color HSV(uint8_t hue, uint8_t saturation, uint8_t value);
+    Color HSVA(uint8_t hue, uint8_t saturation, uint8_t value, uint8_t alpha);
 
-    std::ostream &bold(std::ostream &stream);
+    std::ostream &
+    bold(std::ostream &stream);
     std::ostream &dark(std::ostream &stream);
     std::ostream &crossed(std::ostream &stream);
     std::ostream &italic(std::ostream &stream);
@@ -170,6 +80,12 @@ namespace coramux
     std::ostream &cyan(std::ostream &stream);
     std::ostream &white(std::ostream &stream);
     std::ostream &reset(std::ostream &stream);
+
+    inline namespace literals
+    {
+        Color operator""_rgb(unsigned long long int color);
+
+    } // namespace literals
 
 } // namespace coramux
 

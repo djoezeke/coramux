@@ -1,10 +1,6 @@
 #ifndef CORAMUX_MACROS_HPP
 #define CORAMUX_MACROS_HPP
 
-#include <coramux/details/compiler.hpp>
-#include <coramux/details/platform.hpp>
-#include <coramux/details/version.hpp>
-#include <coramux/details/warnings.hpp>
 
 #if defined(_MSC_VER)
 #define CORAMUX_FORCE_INLINE __forceinline

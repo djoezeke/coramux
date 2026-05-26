@@ -1,41 +1,31 @@
-#include <coramux/app.hpp>
-#include <coramux/component.hpp>
-#include <coramux/terminal.hpp>
+#include <coramux/coramux.hpp>
 
 #include <iostream>
 #include <memory>
-#include <utility>
-#include <vector>
 
 int main()
 {
     using namespace coramux;
 
-    auto root = std::make_unique<Stack>(Axis::Vertical, Padding{1}, 1);
+    Surface surface{80, 20};
+    surface.clear();
 
-    Style title_style;
-    title_style.foreground = Color::Cyan;
-    title_style.bold = true;
-    root->add(std::make_unique<Text>("coramux interactive demo", title_style));
+    Stack root{LayoutDirection::Vertical};
+    root.setGap(1);
 
-    Style info_style;
-    info_style.foreground = Color::White;
-    root->add(std::make_unique<Text>("Tab/Shift+Tab: focus  Arrow keys: navigate  Esc: quit", info_style));
+    auto title = std::make_unique<Label>("coramux");
+    auto subtitle = std::make_unique<Label>("A lightweight terminal UI toolkit for C++");
+    auto box = std::make_unique<Box>(std::make_unique<Label>("Customizable layouts, widgets, and terminal-aware rendering."));
+    box->setPadding(Padding{1, 1, 1, 1});
+    box->setBorderColor(RGB(100, 180, 255));
 
-    auto input = std::make_unique<TextInput>("Project", "coramux");
-    input->set_placeholder("enter project name");
-    root->add(std::move(input));
+    root.add(std::move(title));
+    root.add(std::move(subtitle));
+    root.add(std::move(box));
 
-    auto select = std::make_unique<Select>(std::vector<std::string>{"Light", "Dark", "System"}, 0);
-    select->set_title("Theme");
-    root->add(std::move(select));
+    root.layout(Rect{0, 0, surface.width(), surface.height()});
+    root.render(surface);
 
-    auto list = std::make_unique<List>(
-        std::vector<std::string>{"Build core renderer", "Add widgets", "Improve input decoding", "Write docs", "Ship v1.1"});
-    list->set_title("Roadmap");
-    root->add(std::move(list));
-
-    App app(std::move(root));
-    Terminal terminal(std::cout);
-    return app.run(terminal);
+    std::cout << surface.render() << reset;
+    return 0;
 }

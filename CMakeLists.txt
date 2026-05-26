@@ -26,37 +26,21 @@ option(CORAMUX_BUILD_SINGLE_HEADER "Build single-header version" ON)
 add_library(coramux)
 
 target_sources(coramux PRIVATE
-    src/coramux/app.cpp
+    src/coramux/canvas.cpp
     src/coramux/color.cpp
     src/coramux/config.cpp
-    src/coramux/text.cpp
-    src/coramux/terminal.cpp
-    src/coramux/renderer.cpp
-    src/coramux/component.cpp
+    src/coramux/event.cpp
+    src/coramux/layout.cpp
+    src/coramux/mouse.cpp
+    src/coramux/rect.cpp
+    src/coramux/surface.cpp
+    src/coramux/widgets.cpp
 )
 
 target_include_directories(coramux PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
-
-# Platform-specific sources
-if(WIN32)
-    target_sources(coramux PRIVATE
-        src/coramux/platform/windows.cpp
-    )
-    target_compile_definitions(coramux PRIVATE CORAMUX_WINDOWS)
-elseif(APPLE)
-    target_sources(coramux PRIVATE
-        src/coramux/platform/posix.cpp
-    )
-    target_compile_definitions(coramux PRIVATE CORAMUX_MACOS)
-else()
-    target_sources(coramux PRIVATE
-        src/coramux/platform/posix.cpp
-    )
-    target_compile_definitions(coramux PRIVATE CORAMUX_LINUX)
-endif()
 
 # Enable exceptions
 target_compile_options(coramux PRIVATE

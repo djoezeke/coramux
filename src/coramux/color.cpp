@@ -1,166 +1,196 @@
 #include <coramux/color.hpp>
 
-#include <ostream>
-#include <string>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <iomanip>
+#include <sstream>
+
+#ifdef CORAMUX_IMPLEMENTATION
 
 namespace coramux
 {
-    namespace
-    {
-        std::ostream &apply(std::ostream &stream, const Color &color)
-        {
-            return stream << ansi_sequence({color});
-        }
+	namespace
+	{
+		std::string ansiCode(const char *code)
+		{
+			return std::string{"\x1b["} + code + "m";
+		}
 
-        std::ostream &apply_raw(std::ostream &stream, const char *sequence)
-        {
-            return stream << sequence;
-        }
-    } // namespace
+		std::string ansiRgbPrefix(bool foreground)
+		{
+			return foreground ? "\x1b[38;2;" : "\x1b[48;2;";
+		}
 
-    std::string Color::to_ansi_parameters() const
-    {
-        switch (kind_)
-        {
-        case Kind::Sgr:
-            return std::to_string(code_);
-        case Kind::Foreground256:
-            return "38;5;" + std::to_string(code_);
-        case Kind::Background256:
-            return "48;5;" + std::to_string(code_);
-        case Kind::ForegroundRgb:
-            return "38;2;" + std::to_string(red_) + ";" + std::to_string(green_) + ";" + std::to_string(blue_);
-        case Kind::BackgroundRgb:
-            return "48;2;" + std::to_string(red_) + ";" + std::to_string(green_) + ";" + std::to_string(blue_);
-        }
-        return "0";
-    }
+		std::string ansiIndexedPrefix(bool foreground)
+		{
+			return foreground ? "\x1b[38;5;" : "\x1b[48;5;";
+		}
 
-    std::string ansi_sequence(std::initializer_list<Color> codes)
-    {
-        std::string result = "\x1b[";
-        bool first = true;
-        for (const Color &code : codes)
-        {
-            if (!first)
-            {
-                result.push_back(';');
-            }
-            first = false;
-            result += code.to_ansi_parameters();
-        }
-        result.push_back('m');
-        return result;
-    }
+		std::string toString(std::uint8_t value)
+		{
+			return std::to_string(static_cast<unsigned int>(value));
+		}
+	} // namespace
 
-    // Define static color constants
-    const Color Color::Reset = Color::sgr(0);
-    const Color Color::Bold = Color::sgr(1);
-    const Color Color::Dim = Color::sgr(2);
-    const Color Color::Italic = Color::sgr(3);
-    const Color Color::Underline = Color::sgr(4);
-    const Color Color::Blink = Color::sgr(5);
-    const Color Color::Reverse = Color::sgr(7);
-    const Color Color::Hidden = Color::sgr(8);
-    const Color Color::Strike = Color::sgr(9);
+	constexpr Color::Color(Palette kind,
+						   std::uint8_t redValue,
+						   std::uint8_t greenValue,
+						   std::uint8_t blueValue,
+						   std::uint8_t alphaValue,
+						   std::uint8_t indexValue) noexcept
+		: palette_(kind), red_(redValue), green_(greenValue), blue_(blueValue), alpha_(alphaValue), index_(indexValue)
+	{
+	}
 
-    const Color Color::Black = Color::sgr(30);
-    const Color Color::Red = Color::sgr(31);
-    const Color Color::Green = Color::sgr(32);
-    const Color Color::Yellow = Color::sgr(33);
-    const Color Color::Blue = Color::sgr(34);
-    const Color Color::Magenta = Color::sgr(35);
-    const Color Color::Cyan = Color::sgr(36);
-    const Color Color::White = Color::sgr(37);
-    const Color Color::Default = Color::sgr(39);
+	constexpr Color::Palette Color::palette() const noexcept { return palette_; }
+	constexpr std::uint8_t Color::red() const noexcept { return red_; }
+	constexpr std::uint8_t Color::green() const noexcept { return green_; }
+	constexpr std::uint8_t Color::blue() const noexcept { return blue_; }
+	constexpr std::uint8_t Color::alpha() const noexcept { return alpha_; }
+	constexpr std::uint8_t Color::index() const noexcept { return index_; }
 
-    const Color Color::BgBlack = Color::sgr(40);
-    const Color Color::BgRed = Color::sgr(41);
-    const Color Color::BgGreen = Color::sgr(42);
-    const Color Color::BgYellow = Color::sgr(43);
-    const Color Color::BgBlue = Color::sgr(44);
-    const Color Color::BgMagenta = Color::sgr(45);
-    const Color Color::BgCyan = Color::sgr(46);
-    const Color Color::BgWhite = Color::sgr(47);
-    const Color Color::BgDefault = Color::sgr(49);
+	std::string Color::toAnsiForeground() const
+	{
+		switch (palette_)
+		{
+		case Palette::Default:
+			return "\x1b[39m";
+		case Palette::Indexed:
+			return ansiIndexedPrefix(true) + toString(index_) + "m";
+		case Palette::TrueColor:
+			return ansiRgbPrefix(true) + toString(red_) + ';' + toString(green_) + ';' + toString(blue_) + "m";
+		}
 
-    std::ostream &bold(std::ostream &stream)
-    {
-        return apply(stream, Color::Bold);
-    }
+		return "\x1b[39m";
+	}
 
-    std::ostream &dark(std::ostream &stream)
-    {
-        return apply(stream, Color::Dim);
-    }
+	std::string Color::toAnsiBackground() const
+	{
+		switch (palette_)
+		{
+		case Palette::Default:
+			return "\x1b[49m";
+		case Palette::Indexed:
+			return ansiIndexedPrefix(false) + toString(index_) + "m";
+		case Palette::TrueColor:
+			return ansiRgbPrefix(false) + toString(red_) + ';' + toString(green_) + ';' + toString(blue_) + "m";
+		}
 
-    std::ostream &crossed(std::ostream &stream)
-    {
-        return apply_raw(stream, "\x1b[9m");
-    }
+		return "\x1b[49m";
+	}
 
-    std::ostream &italic(std::ostream &stream)
-    {
-        return apply(stream, Color::Italic);
-    }
+	constexpr bool operator==(const Color &lhs, const Color &rhs) noexcept
+	{
+		return lhs.palette_ == rhs.palette_ && lhs.red_ == rhs.red_ && lhs.green_ == rhs.green_ && lhs.blue_ == rhs.blue_ &&
+			   lhs.alpha_ == rhs.alpha_ && lhs.index_ == rhs.index_;
+	}
 
-    std::ostream &underline(std::ostream &stream)
-    {
-        return apply(stream, Color::Underline);
-    }
+	constexpr bool operator!=(const Color &lhs, const Color &rhs) noexcept
+	{
+		return !(lhs == rhs);
+	}
 
-    std::ostream &blink(std::ostream &stream)
-    {
-        return apply(stream, Color::Blink);
-    }
+	Color RGB(std::uint8_t redValue, std::uint8_t greenValue, std::uint8_t blueValue, std::uint8_t alphaValue)
+	{
+		return Color{Color::Palette::TrueColor, redValue, greenValue, blueValue, alphaValue};
+	}
 
-    std::ostream &reverse(std::ostream &stream)
-    {
-        return apply(stream, Color::Reverse);
-    }
+	Color RGBA(std::uint8_t redValue, std::uint8_t greenValue, std::uint8_t blueValue, std::uint8_t alphaValue)
+	{
+		return Color{Color::Palette::TrueColor, redValue, greenValue, blueValue, alphaValue};
+	}
 
-    std::ostream &concealed(std::ostream &stream)
-    {
-        return apply(stream, Color::Hidden);
-    }
+	Color Index(std::uint8_t indexValue)
+	{
+		return Color{Color::Palette::Indexed, 0, 0, 0, 255, indexValue};
+	}
 
-    std::ostream &red(std::ostream &stream)
-    {
-        return apply(stream, Color::Red);
-    }
+	Color HSV(std::uint8_t hue, std::uint8_t saturation, std::uint8_t value)
+	{
+		return HSVA(hue, saturation, value, 255);
+	}
 
-    std::ostream &green(std::ostream &stream)
-    {
-        return apply(stream, Color::Green);
-    }
+	Color HSVA(std::uint8_t hue, std::uint8_t saturation, std::uint8_t value, std::uint8_t alphaValue)
+	{
+		const float h = static_cast<float>(hue) / 255.0f * 360.0f;
+		const float s = static_cast<float>(saturation) / 255.0f;
+		const float v = static_cast<float>(value) / 255.0f;
 
-    std::ostream &yellow(std::ostream &stream)
-    {
-        return apply(stream, Color::Yellow);
-    }
+		const float c = v * s;
+		const float x = c * (1.0f - std::abs(std::fmod(h / 60.0f, 2.0f) - 1.0f));
+		const float m = v - c;
 
-    std::ostream &blue(std::ostream &stream)
-    {
-        return apply(stream, Color::Blue);
-    }
+		float r = 0.0f;
+		float g = 0.0f;
+		float b = 0.0f;
 
-    std::ostream &magenta(std::ostream &stream)
-    {
-        return apply(stream, Color::Magenta);
-    }
+		if (h < 60.0f)
+		{
+			r = c;
+			g = x;
+		}
+		else if (h < 120.0f)
+		{
+			r = x;
+			g = c;
+		}
+		else if (h < 180.0f)
+		{
+			g = c;
+			b = x;
+		}
+		else if (h < 240.0f)
+		{
+			g = x;
+			b = c;
+		}
+		else if (h < 300.0f)
+		{
+			r = x;
+			b = c;
+		}
+		else
+		{
+			r = c;
+			b = x;
+		}
 
-    std::ostream &cyan(std::ostream &stream)
-    {
-        return apply(stream, Color::Cyan);
-    }
+		return RGB(static_cast<std::uint8_t>((r + m) * 255.0f),
+				   static_cast<std::uint8_t>((g + m) * 255.0f),
+				   static_cast<std::uint8_t>((b + m) * 255.0f),
+				   alphaValue);
+	}
 
-    std::ostream &white(std::ostream &stream)
-    {
-        return apply(stream, Color::White);
-    }
+	std::ostream &bold(std::ostream &stream) { return stream << ansiCode("1"); }
+	std::ostream &dark(std::ostream &stream) { return stream << ansiCode("2"); }
+	std::ostream &crossed(std::ostream &stream) { return stream << ansiCode("9"); }
+	std::ostream &italic(std::ostream &stream) { return stream << ansiCode("3"); }
+	std::ostream &underline(std::ostream &stream) { return stream << ansiCode("4"); }
+	std::ostream &blink(std::ostream &stream) { return stream << ansiCode("5"); }
+	std::ostream &reverse(std::ostream &stream) { return stream << ansiCode("7"); }
+	std::ostream &concealed(std::ostream &stream) { return stream << ansiCode("8"); }
 
-    std::ostream &reset(std::ostream &stream)
-    {
-        return apply_raw(stream, "\x1b[0m");
-    }
+	std::ostream &red(std::ostream &stream) { return stream << ansiCode("31"); }
+	std::ostream &green(std::ostream &stream) { return stream << ansiCode("32"); }
+	std::ostream &yellow(std::ostream &stream) { return stream << ansiCode("33"); }
+	std::ostream &blue(std::ostream &stream) { return stream << ansiCode("34"); }
+	std::ostream &magenta(std::ostream &stream) { return stream << ansiCode("35"); }
+	std::ostream &cyan(std::ostream &stream) { return stream << ansiCode("36"); }
+	std::ostream &white(std::ostream &stream) { return stream << ansiCode("37"); }
+	std::ostream &reset(std::ostream &stream) { return stream << ansiCode("0"); }
+
+	inline namespace literals
+	{
+		Color operator""_rgb(unsigned long long int color)
+		{
+			return RGB(static_cast<std::uint8_t>((color >> 16) & 0xFFull),
+					   static_cast<std::uint8_t>((color >> 8) & 0xFFull),
+					   static_cast<std::uint8_t>(color & 0xFFull));
+		}
+
+	} // namespace literals
+
 } // namespace coramux
+
+#endif // CORAMUX_IMPLEMENTATION
